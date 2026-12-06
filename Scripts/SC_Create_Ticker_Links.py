@@ -13,6 +13,7 @@ import pandas as pd
 from termcolor import colored, cprint
 import sys
 import logging
+import yfinance as yf
 # ##############################################################################
 
 # =============================================================================
@@ -87,7 +88,7 @@ master_tracklist_df = pd.read_excel(dir_path + user_dir + "\\" + master_tracklis
 master_tracklist_ticker_list = master_tracklist_df['Tickers'].tolist()
 # -----------------------------------------------------------------------------
 
-yahoo_comany_info_df = pd.read_excel(dir_path + user_dir + "\\" + 'Yahoo_Company_Info.xlsm', sheet_name="Company_Info")
+yahoo_comany_info_df = pd.read_csv(dir_path + user_dir + "\\" + 'Yahoo_Company_Info.csv', keep_default_na=False, na_values=[''])
 yahoo_comany_info_df.set_index('Ticker', inplace=True)
 # logging.info (yahoo_comany_info_df)
 
@@ -97,7 +98,7 @@ yahoo_comany_info_df.set_index('Ticker', inplace=True)
 ## Read the AAII financial to get some information
 
 
-ticker_links_df = pd.DataFrame(columns=['Ticker', 'In Master', 'Name','Sector', 'Industry','SChart', 'CNBC-Earnings','CNBC-Fin','Qualtrim', 'Y-Profile','Y-BS','PSI','AAII'])
+ticker_links_df = pd.DataFrame(columns=['Ticker', 'In Master', 'Name','Sector', 'Industry','Mkt Cap ($B)','SChart', 'CNBC-Earnings','CNBC-Fin','Qualtrim', 'Y-Profile','Y-BS','PSI','AAII'])
 ticker_links_df.set_index('Ticker', inplace=True)
 
 # -----------------------------------------------------------------------------
@@ -136,6 +137,23 @@ for ticker_raw in ticker_list:
   ticker_links_df.loc[ticker, 'Name'] = ticker_company_name
   ticker_links_df.loc[ticker, 'Sector'] = ticker_sector
   ticker_links_df.loc[ticker, 'Industry'] = ticker_industry
+
+  # --- Market cap from yfinance. Any failure -> warning + "NA", never stops the script ---
+  ticker_market_cap = "NA"
+  try:
+    ticker_yf = yf.Ticker(ticker)
+    market_cap_raw = ticker_yf.fast_info['market_cap']
+    if (market_cap_raw is None or pd.isna(market_cap_raw)):
+      # fast_info came back empty - try the slower .info as a fallback
+      market_cap_raw = ticker_yf.info.get('marketCap')
+    if (market_cap_raw is not None and not pd.isna(market_cap_raw)):
+      ticker_market_cap = round(market_cap_raw / 1e9, 2)   # in $Billions
+    else:
+      logging.warning(str(ticker) + " : Market Cap not available from yfinance, putting NA")
+  except Exception as e:
+    logging.warning(str(ticker) + " : yfinance Market Cap fetch failed (" + str(e) + "), putting NA")
+  ticker_links_df.loc[ticker, 'Mkt Cap ($B)'] = ticker_market_cap
+  # --- END Market cap ---
   ticker_links_df.loc[ticker, 'SChart'] = 'https://stockcharts.com/h-sc/ui?s='+str(ticker)
   ticker_links_df.loc[ticker, 'Qualtrim'] = 'https://www.qualtrim.com/app/chart-builder?companies=' + str(ticker) + '&metrics=dailyPrice,epsDiluted&frequency=ttm&range=MAX'
   ticker_links_df.loc[ticker, 'CNBC-Earnings'] = 'https://www.cnbc.com/quotes/' + str(ticker) +'?tab=earnings'

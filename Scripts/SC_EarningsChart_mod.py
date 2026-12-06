@@ -2351,7 +2351,7 @@ for ticker_raw in ticker_list:
   # Also Get the Last date when the Earnings Projections were updated and
   # tack it on to ticker industry
   # ---------------------------------------------------------------------------
-  yahoo_comany_info_df = pd.read_excel(dir_path + user_dir + "\\" + 'Yahoo_Company_Info.xlsm', sheet_name="Company_Info")
+  yahoo_comany_info_df = pd.read_csv(dir_path + user_dir + "\\" + 'Yahoo_Company_Info.csv', keep_default_na=False, na_values=[''])
   yahoo_comany_info_df.set_index('Ticker', inplace=True)
   # print (yahoo_comany_info_df)
   ticker_company_name = "#NA#"

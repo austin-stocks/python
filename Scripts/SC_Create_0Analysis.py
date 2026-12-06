@@ -140,7 +140,7 @@ configurations_file_full_path = dir_path + user_dir + "\\" + configuration_file
 
 tracklist_df = pd.read_csv(tracklist_file_full_path)
 master_tracklist_df = pd.read_excel(dir_path + user_dir + "\\" + master_tracklist_file, sheet_name="Main")
-yahoo_comany_info_df = pd.read_excel(dir_path + user_dir + "\\" + 'Yahoo_Company_Info.xlsm', sheet_name="Company_Info")
+yahoo_comany_info_df = pd.read_csv(dir_path + user_dir + "\\" + 'Yahoo_Company_Info.csv', keep_default_na=False, na_values=[''])
 
 master_tracklist_list = master_tracklist_df['Tickers'].tolist()
 yahoo_comany_info_df.set_index('Ticker', inplace=True)
